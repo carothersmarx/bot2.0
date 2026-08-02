@@ -57,38 +57,34 @@ class CoverControls(discord.ui.View):
     return True
 
   async def _refresh(self, interaction: discord.Interaction):
-    log.info(
-        "button pressed: font_scale=%s text_offset=(%s,%s)"
-        " image_offset=(%s,%s) preserve_aspect=%s",
-        self.opts.font_scale,
-        self.opts.text_offset_x,
-        self.opts.text_offset_y,
-        self.opts.image_offset_x,
-        self.opts.image_offset_y,
-        self.opts.preserve_aspect,
-    )
+      log.info(
+          "button pressed: font_scale=%s text_offset=(%s,%s)"
+          " image_offset=(%s,%s) preserve_aspect=%s",
+          self.opts.font_scale,
+          self.opts.text_offset_x,
+          self.opts.text_offset_y,
+          self.opts.image_offset_x,
+          self.opts.image_offset_y,
+          self.opts.preserve_aspect,
+      )
 
-    try:
-      await interaction.response.defer()
-    except discord.NotFound:
-      return
-
-    file = None
-    try:
-      file = await _make_file(self.opts)
-      await interaction.edit_original_response(attachments=[file], view=self)
-    except Exception:
-      log.exception("button refresh failed")
       try:
-        await interaction.followup.send(
-            "That button press failed - check the bot's console for details.",
-            ephemeral=True,
-        )
+        await interaction.response.defer()
+      except discord.NotFound:
+        return
+
+      try:
+        file = await _make_file(self.opts)
+        await interaction.edit_original_response(attachments=[file], view=self)
       except Exception:
-        pass
-    finally:
-      if file is not None:
-        file.close()
+        log.exception("button refresh failed")
+        try:
+          await interaction.followup.send(
+              "That button press failed - check the bot's console for details.",
+              ephemeral=True,
+          )
+        except Exception:
+          pass
 
   def _sync_image_buttons(self):
     has_photo = self.opts.photo_bytes is not None
@@ -231,13 +227,13 @@ async def on_ready():
 
 
 @bot.tree.command(
-    name="cover", description="Generate a Media Formasi article cover"
+    name="cover", description="Generate a Media Formasi social media cover"
 )
 @app_commands.describe(
-    title="The article's headline",
-    category="Article category",
-    photo="Optional photo to use as the background",
-    fit="How to fit the photo (only matters if you attach one)",
+    title="The post's headline",
+    category="Post category",
+    photo="Photo to use as the background",
+    fit="How to fit the photo",
 )
 @app_commands.choices(
     category=_category_choices(),
@@ -266,7 +262,6 @@ async def cover(
       return
     photo_bytes = await photo.read()
 
-  file = None
   try:
     opts = RenderOptions(
         category=category.value,
@@ -286,12 +281,8 @@ async def cover(
     )
     return
 
-  try:
-    view = CoverControls(opts, author_id=interaction.user.id)
-    await interaction.followup.send(file=file, view=view)
-  finally:
-    if file is not None:
-      file.close()
+  view = CoverControls(opts, author_id=interaction.user.id)
+  await interaction.followup.send(file=file, view=view)
 
 
 def main():

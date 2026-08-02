@@ -179,9 +179,10 @@ def _build_background(opts: RenderOptions, size: tuple[int, int]) -> Image.Image
   if not opts.photo_bytes:
     return Image.new("RGB", size, (10, 10, 10))
 
-  with io.BytesIO(opts.photo_bytes) as bio:
-    with Image.open(bio) as raw_photo:
-      photo = ImageOps.exif_transpose(raw_photo).convert("RGB")
+  # Open image and immediately call .load() so pixel data is fully read into RAM
+  photo = Image.open(io.BytesIO(opts.photo_bytes))
+  photo.load()
+  photo = ImageOps.exif_transpose(photo).convert("RGB")
 
   if max(photo.size) > MAX_PHOTO_DIM:
     ratio = MAX_PHOTO_DIM / max(photo.size)
